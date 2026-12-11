@@ -1,174 +1,142 @@
-# cVault Design System — "The Specimen Note"
+# cVault Interface Design
 
-The visual identity for the cVault operator console. Every styling decision in this
-repo should trace back to this document.
+This document describes the interface currently implemented in the UI. Use the
+tokens and components named here when extending it. The implementation in
+`app/globals.css`, `app/components/ui-classes.ts`, and the route components is
+the source of truth if a detail changes.
 
----
+## Product and visual direction
 
-## 1. Concept
+cVault is a Solana token fund interface. Investors discover vaults, inspect a
+basket, deposit USDC, follow their positions, and redeem. Managers create and
+operate vaults. The public interface presents these actions as a dark financial
+workspace: near-black surfaces, restrained rules, large direct headlines, and
+lime emphasis for the next action. On-chain addresses and transaction details
+remain readable and explicit.
 
-cVault operates a vault that issues ETF shares on Solana. The design leans into what
-those words have always meant in finance:
+The current public voice is **“Own the basket, not the bag.”** Supporting copy
+uses short, concrete sentences such as “Deposit once. Own the fund. Exit on your
+terms.” Avoid the old banknote, devnet specimen, and bearer-certificate framing
+on public pages.
 
-- A **share** is a *certificate*.
-- A **vault** is *custody*.
-- A **devnet deployment** is a *specimen* — banknote printers overprint pre-issue
-  notes in red with the word SPECIMEN to mark them as real but not legal tender.
-  That is exactly what devnet is.
+## Color and surfaces
 
-So the console is not a dark crypto terminal. It is an **engraved bank certificate**:
-sage security paper, intaglio ink, guilloche engraving, red serial numbers, microprint
-rules, and a rubber-stamped `SPECIMEN · DEVNET` overprint. The chrome is ceremonial;
-the forms inside stay strictly operational (monospace, dense, unambiguous).
+Theme tokens are defined in `app/globals.css` and exposed through `@theme
+inline`. The app sets `color-scheme: dark` and renders the `dark` class at the
+root. There is currently no light theme.
 
-**Tone in one line:** a 19th-century bearer certificate operated from a 21st-century
-keyboard.
+| Token | Current value | Use |
+| --- | --- | --- |
+| `--background` | `#0A0A0B` | Page and main panel background |
+| `--bg-elevated` | `#0D0D0F` | Ticker and inset output surfaces |
+| `--foreground` | `#FAFAFA` | Primary text |
+| `--accent`, `--primary`, `--moss` | `#C8FF3D` | Primary actions, active navigation, key figures |
+| `--position` | `#B78CFF` | Position-related emphasis |
+| `--destructive` | `#FF6B4D` | Errors and negative movement |
+| `--muted-foreground` | `#A6A6AC` | Supporting copy |
+| `--text-dim`, `--text-faint`, `--text-ghost` | `#8A8A90`, `#7A7A80`, `#6E6E74` | Successively quieter labels and metadata |
+| `--border`, `--border-strong` | white at 7% and 12% | Dividers and panel outlines |
 
----
+Most depth comes from these two dark surfaces and fine borders. The home and
+shared console heroes add a subtle lime radial wash, vertical ruled lines, and
+a slow scan line. These effects are decorative and must not reduce text
+legibility. Asset charts and allocation marks use the chart palette defined
+in `globals.css`; those colors convey categories, not transaction status.
 
-## 2. Color
+Some older components still use `--seal`, `.cert-frame`, `.microprint`, or
+`.stamp`. Those names are retained for compatibility; `--seal` currently maps
+to lime and `.cert-frame` is a simple bordered dark surface. Do not use the
+old light certificate rules as a model for new public UI.
 
-Defined as CSS variables in `app/globals.css` and mapped to Tailwind tokens via
-`@theme inline`. Never introduce ad-hoc hex values in components — extend the tokens.
+## Typography
 
-| Token | Hex / value | Role |
-|---|---|---|
-| `--background` (paper) | `#E5E8DB` | Sage banknote paper. The only background color. |
-| `--foreground` (ink) | `#17251C` | Intaglio green-black. All primary text. |
-| `--accent` (engrave) | `#2E5C44` | Engraving green. Active tab fill, primary buttons, guilloche, "safe" sections (view / deposit / feeds). |
-| `--seal` | `#A63A2B` | Treasury-seal red. Serial numbers, the SPECIMEN stamp, "hot" sections (redeem / admin). Signals *importance*, not error. |
-| `--destructive` | `#96301F` | Errors only. Deliberately close to seal red but darker — errors read as ink, not decoration. |
-| `--muted-foreground` | `rgba(23,37,28,0.62)` | Secondary text, labels, legends. |
-| `--border` | `rgba(23,37,28,0.22)` | Hairline rules, row dividers, input borders. |
-| `--border-strong` | `rgba(23,37,28,0.55)` | Frame rules, panel headers, tab strip outline. |
+`app/layout.tsx` loads Inter, IBM Plex Mono, and Saira Extra Condensed. The
+current Tailwind `font-sans`, `font-display`, and `font-heading` aliases all
+resolve to Inter. `font-mono` resolves to IBM Plex Mono. Saira is loaded but is
+not the default display face.
 
-Rules:
+- Use Inter for headlines, buttons, body copy, and form values. Heroes use
+  large semibold text with tight tracking; supporting paragraphs stay smaller
+  and muted.
+- Use Plex Mono for addresses, network and status labels, small uppercase
+  eyebrows, table metadata, and transaction output.
+- Use tabular numerals where values align in rows. Keep full addresses
+  available through the relevant detail view or title even when the visual
+  label is shortened.
+- Preserve the current contrast hierarchy: bright primary text, quieter
+  explanatory text, and lime only where emphasis helps scanning or action.
 
-- **Light only.** Paper does not have a dark mode. `color-scheme: light` is intentional.
-- Green and red never mix in one element. Green = mechanism, red = provenance/authority.
-- No gradients, no glassmorphism, no colored glows. Depth comes from rules (borders),
-  not elevation.
-- Tint surfaces with `foreground/[0.03–0.05]`, never with new colors.
-- Paper texture: fine horizontal chain lines + faint green radial wash, defined once
-  on `body` in `globals.css`. Never repeat it on inner surfaces.
+## Page structure and navigation
 
-## 3. Typography
+The public app lives under `app/(console)` and shares `SiteNav` and the
+network-aware layout. The sticky navigation contains the cVault wordmark,
+Discover, Create, Portfolio, a Docs placeholder, cluster status, and the
+wallet control. On small screens the section links move to a scrollable row.
+Vault detail pages use a Discover breadcrumb in place of the section links.
 
-Three faces, three jobs. Loaded via `next/font/google` in `app/layout.tsx`.
+| Route | Primary purpose |
+| --- | --- |
+| `/` | Landing hero, product steps, summary metrics, and network footer |
+| `/discover` | Search, filter, and sort live vaults |
+| `/discover/[vaultAddress]` | Inspect one vault and its investor actions |
+| `/create` | Create a fund and access vault creation operations |
+| `/portfolio` | Wallet vaults and positions |
+| `/manage/[vaultAddress]` | Manager controls for a vault |
+| `/admin` | Separate wallet-gated operator workspace |
 
-| Role | Face | Tailwind | Usage |
-|---|---|---|---|
-| Display | **Bodoni Moda** | `font-display` | The engraved voice. Masthead (`VAULT OPERATIONS`), wordmark, section titles, modal headings. Always with positive tracking (`0.02em–0.18em`); uppercase for titles. Never for body text or anything under ~16px. |
-| Body / UI | **Archivo** | `font-sans` (default) | Instruction titles, descriptions, prose. Neutral and legible; carries no ornament. |
-| Data / official | **IBM Plex Mono** | `font-mono` | Everything machine-adjacent: addresses, serials, field labels, tab labels, buttons, inputs, outputs, microprint, stamps. If a value could appear on-chain, it is set in mono. |
+The landing page is centered and editorial. Operations pages use the shared
+`ConsoleHero`: a left-aligned, two-tone heading with small outlined chips and
+a right-hand description separated by a rule at wide widths. Lists, metrics,
+and controls sit below in bordered sections. `ConsoleFooterBar` shows the
+program, vault, and selected network where those values are relevant.
 
-Scale and treatment:
+The console supports `mainnet` and `localhost`. Localhost is offered only when
+the site itself runs on a local origin. Network choice drives wallet and RPC
+providers as well as data queries; do not label localhost as devnet.
 
-- Masthead: `clamp(40px, 7vw, 92px)`, Bodoni bold, uppercase, tracking `0.06em`, centered.
-- Section titles: Bodoni semibold ~16px, uppercase, tracking `0.18em`, colored by
-  the section accent.
-- Field labels: Plex Mono 10px bold, uppercase, tracking `0.14em`, muted.
-- Serials: Plex Mono 11px bold, tracking `0.1em`, seal red, `tabular-nums`, prefixed `№`.
-- Microprint: Plex Mono 5px, tracking `0.35em` — decorative security texture, always
-  `aria-hidden`.
-- The hierarchy is vertical and symmetric: the masthead is centered like a note
-  legend, not left-aligned like a SaaS hero.
+## Components and interaction
 
-## 4. Signature devices
+Reusable control classes are in `app/components/ui-classes.ts`:
 
-These are the elements the design is remembered by. Use them exactly as specified;
-do not invent variants.
+- `btnPrimaryClass`: lime, rounded primary action with dark text.
+- `btnSecondaryClass` and `btnGhostClass`: quieter secondary actions.
+- `inputClass` and `selectClass`: rounded dark fields with visible lime focus.
+- `panelClass` and `outputPanelClass`: bordered dark containers.
+- `eyebrowClass`, `sectionLabelClass`, and `fieldLabelClass`: small mono labels.
 
-### Guilloche rosette (`GuillocheRosette`, `app/page.tsx`)
-Engine-turned SVG rosette (rotated ellipse layers + concentric circles) in engraving
-green at ~0.11 opacity, bleeding off the top-right corner behind the masthead.
-Rotates once per 240s (`.guilloche`) — a lathe at rest. One per page, maximum.
-Frozen under `prefers-reduced-motion`.
+Use existing loading skeletons, error displays, wallet states, and transaction
+phase components for asynchronous actions. Actions that sign or submit a
+transaction must show the result and a useful failure message. Keep balances,
+fees, basket weights, network, and addresses unambiguous in investor flows.
 
-### Certificate frame (`.cert-frame`)
-Double rule: 1.5px strong outer border with an inset hairline (box-shadow trick).
-Used on the page shell, section panels, modals, menus. Sharp corners — frames are
-never rounded. Controls inside may use `rounded-[2px]` at most.
+The home ticker in `HeroSection` is decorative sample content (`aria-hidden`);
+it is not a live market feed. Home metrics come from the selected network’s
+vault and asset registry APIs. Discover shows vaults after genesis is complete,
+so copy about investable vaults should follow that same rule.
 
-### Microprint rule (`.microprint`)
-A 5px repeating line of `CVAULT · ON-CHAIN ETF OPERATIONS · DEVNET SPECIMEN ·`
-bounded by hairlines, under the nav and above the footer. It is texture that happens
-to be true. Always `aria-hidden`, never interactive, never enlarged.
+## Motion
 
-### Specimen stamp (`.stamp`)
-Seal-red double-bordered rubber stamp, rotated −2°, distressed with an SVG noise
-mask, reading `SPECIMEN · DEVNET`. This *is* the network indicator. When mainnet
-ships, the stamp is removed (a mainnet note is not a specimen) — do not restyle it
-green.
+Motion tokens and transition classes live in `app/globals.css`. Current patterns
+include a slow ticker, hero scan line, wallet live dot, modal open and close,
+accordion expansion, sliding tab pill, validation shake, shimmer, and staggered
+text reveal. Keep motion brief for controls and slower only for ambient effects.
+Do not animate financial values in a way that obscures their final state.
 
-### Serial numbers
-Every identity is a serial in seal-red mono: the vault PDA (`№ CVLT-0 · …`), the
-program ID (`PROGRAM · …`), and every instruction row (`№ 01`). Serials use `№`,
-tabular numerals, and truncated base58 (`8 chars … 8 chars`).
+The global `prefers-reduced-motion: reduce` rules disable or effectively remove
+these animations and transitions. New motion must honor that preference and
+must not be required to understand a state change.
 
-## 5. Layout & components
+## Accessibility and content checks
 
-- **Structure:** one centered column inside the certificate frame; page padding
-  `p-3 md:p-6` outside the frame so paper shows around the note edge.
-- **Tab strip:** joined full-width cells with hairline dividers inside a strong
-  border (a denomination strip). Active cell = solid section-accent fill with paper
-  text. No pills, no underlines.
-- **Instruction rows (ledger):** rows divided by hairlines inside one panel — never
-  gapped cards. Anatomy: red serial → Archivo title → dotted leader → chevron.
-  Open state tints the row `foreground/[0.03]`.
-- **Forms:** 2-column grid on `sm+`, mono inputs on paper with hairline borders,
-  `rounded-[2px]`. Primary button: engraving-green fill, mono uppercase, tracking
-  `0.18em`. Section accents come from `SECTION_STYLE` in
-  `app/components/function-defs.ts` (green for view/deposit/feeds, seal red for
-  redeem/admin).
-- **Output panels:** framed `OUTPUT` register with a `>` prompt prefix; success in
-  ink, errors in destructive, info muted.
-- **Wallet:** the connected wallet is the **bearer** of the note — the connected
-  address chip is labeled `BEARER`, and the connect modal is titled "bearer
-  registration."
-- Shared class strings live in `app/components/ui-classes.ts`; change them there,
-  not inline.
-
-## 6. Motion
-
-Motion is scarce and ceremonial:
-
-- Page load: a single orchestrated `cert-fadeup` cascade (0.1s → 0.8s delays), top
-  to bottom. One per page life, nothing re-triggers.
-- Guilloche: 240s linear rotation, nothing faster.
-- Devnet dot: slow `cert-blink` (1.6s).
-- Accordions: 0.2s grid-rows ease-out.
-- Nothing else. No hover lifts, no parallax, no springs. All motion is gated behind
-  `prefers-reduced-motion` (global media query in `globals.css`).
-
-## 7. Voice & copy
-
-- Certificate vernacular for chrome: *series 2026*, *instruments*, *bearer*,
-  *specimen*, *№*. Plain operator language for actions: buttons say exactly what
-  the instruction does ("Deposit", "Fetch vault", "Save feed").
-- Sentence case for prose; uppercase is reserved for mono labels and Bodoni titles.
-- Errors state what happened and what to do, without apology or humor.
-- The wit lives in the frame (SPECIMEN, bearer), never in the forms. Never joke
-  near a transaction.
-
-## 8. Quality floor
-
-Non-negotiables that ship with every change:
-
-- Responsive to 390px (tabs compress via `sm:` variants; the serial strip stacks).
-- Visible keyboard focus everywhere: `focus-visible:ring-2 ring-accent`
-  (`ring-inset` inside frames).
-- `prefers-reduced-motion` fully respected.
-- Decorative devices (guilloche, microprint, leaders, chevrons) are `aria-hidden`;
-  semantic roles (`tablist`, `status`, `dialog`) are preserved.
-- Contrast: ink on paper ≥ 12:1; engraving green and seal red stay ≥ 4.5:1 on paper
-  at text sizes. Do not lighten tokens for aesthetics.
-
-## 9. Don'ts
-
-- No dark mode, no dark panels, no neon.
-- No rounded cards, pills, or drop shadows for depth.
-- No new accent colors; extend with tints of ink only.
-- No second guilloche, no stamp variants, no colored stamps.
-- No Bodoni below 16px, no Archivo for on-chain data, no mono for long prose.
-- No decorative animation beyond §6.
+- Give interactive controls visible keyboard focus and semantic labels. Keep
+  navigation, tabs, dialogs, status messages, and errors accessible without
+  relying on color alone.
+- Mark purely decorative scan lines, grids, ticker sample data, and ornaments
+  as hidden from assistive technology.
+- Check layouts at narrow mobile widths as well as desktop. Allow long wallet
+  addresses and vault names to truncate visually without hiding their identity.
+- Use precise action copy: “Deposit”, “Redeem”, “Claim”, and “Create” should
+  match the operation the user is about to perform. Show the selected network
+  near actions where a wrong choice would matter.
+- Keep token, fee, and fiat units explicit. A displayed estimate should not
+  read like a guaranteed settlement amount.
